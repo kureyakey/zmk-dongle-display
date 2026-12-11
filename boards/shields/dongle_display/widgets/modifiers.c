@@ -55,7 +55,7 @@ struct modifier_symbol ms_cmd = {
     .symbol_dsc = &cmd_icon,
 };
 
-/* CTRL / OPT(ALT) / CMD(COMMAND) / SHIFT の4種類をすべて表示 */
+/* CTRL / OPT(ALT) / CMD(COMMAND) / SHIFT */
 struct modifier_symbol *modifier_symbols[] = {
     &ms_control,
     &ms_opt,
@@ -75,7 +75,7 @@ struct modifier_symbol ms_win = {
     .symbol_dsc = &win_icon,
 };
 
-/* WIN(COMMAND相当) / ALT / CTRL / SHIFT の4種類をすべて表示 */
+/* WIN(COMMAND相当) / ALT / CTRL / SHIFT */
 struct modifier_symbol *modifier_symbols[] = {
     &ms_win,
     &ms_alt,
@@ -88,34 +88,32 @@ struct modifier_symbol *modifier_symbols[] = {
 
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
-static void anim_y_cb(void *var, int32_t v) {
-    lv_obj_set_y(var, v);
-}
+static void apply_symbol_state(struct modifier_symbol *sym, bool active) {
+    int32_t sym_y = active ? 0 : 1;
+    int32_t line_y = active ? SIZE_SYMBOLS : (SIZE_SYMBOLS + 2);
 
-static void move_object_y(void *obj, int32_t from, int32_t to) {
-    lv_anim_t a;
-    lv_anim_init(&a);
-    lv_anim_set_var(&a, obj);
-    lv_anim_set_duration(&a, 150);
-    lv_anim_set_exec_cb(&a, anim_y_cb);
-    lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
-    lv_anim_set_values(&a, from, to);
-    lv_anim_start(&a);
+    lv_anim_del(sym->symbol, (lv_anim_exec_xcb_t)lv_obj_set_y);
+    lv_anim_del(sym->selection_line, (lv_anim_exec_xcb_t)lv_obj_set_y);
+
+    lv_obj_set_y(sym->symbol, sym_y);
+    lv_obj_set_y(sym->selection_line, line_y);
+
+    /* アクティブ時は下線を表示し、非アクティブ時は隠して変化を明確にする */
+    if (active) {
+        lv_obj_clear_flag(sym->selection_line, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(sym->selection_line, LV_OBJ_FLAG_HIDDEN);
+    }
+
+    sym->is_active = active;
 }
 
 static void set_modifiers(lv_obj_t *widget, struct modifiers_state state) {
     ARG_UNUSED(widget);
     for (int i = 0; i < NUM_SYMBOLS; i++) {
         bool mod_is_active = (state.modifiers & modifier_symbols[i]->modifier) != 0;
-
-        if (mod_is_active && !modifier_symbols[i]->is_active) {
-            move_object_y(modifier_symbols[i]->symbol, 0, 0);
-            move_object_y(modifier_symbols[i]->selection_line, SIZE_SYMBOLS + 1, SIZE_SYMBOLS);
-            modifier_symbols[i]->is_active = true;
-        } else if (!mod_is_active && modifier_symbols[i]->is_active) {
-            move_object_y(modifier_symbols[i]->symbol, 0, 1);
-            move_object_y(modifier_symbols[i]->selection_line, SIZE_SYMBOLS, SIZE_SYMBOLS + 2);
-            modifier_symbols[i]->is_active = false;
+        if (mod_is_active != modifier_symbols[i]->is_active) {
+            apply_symbol_state(modifier_symbols[i], mod_is_active);
         }
     }
 }
@@ -129,8 +127,9 @@ void modifiers_update_cb(struct modifiers_state state) {
 
 static struct modifiers_state modifiers_get_state(const zmk_event_t *eh) {
     ARG_UNUSED(eh);
+    uint8_t mods = zmk_hid_get_explicit_mods() | zmk_hid_get_implicit_mods();
     return (struct modifiers_state) {
-        .modifiers = zmk_hid_get_explicit_mods()
+        .modifiers = mods
     };
 }
 
@@ -156,12 +155,13 @@ int zmk_widget_modifiers_init(struct zmk_widget_modifiers *widget, lv_obj_t *par
         modifier_symbols[i]->symbol = lv_img_create(widget->obj);
         lv_obj_align(modifier_symbols[i]->symbol, LV_ALIGN_TOP_LEFT, 1 + (SIZE_SYMBOLS + 1) * i, 1);
         lv_img_set_src(modifier_symbols[i]->symbol, modifier_symbols[i]->symbol_dsc);
-        modifier_symbols[i]->is_active = false;
 
         modifier_symbols[i]->selection_line = lv_line_create(widget->obj);
         lv_line_set_points(modifier_symbols[i]->selection_line, selection_line_points, 2);
         lv_obj_add_style(modifier_symbols[i]->selection_line, &style_line, 0);
         lv_obj_align_to(modifier_symbols[i]->selection_line, modifier_symbols[i]->symbol, LV_ALIGN_OUT_BOTTOM_LEFT, 0, 2);
+
+        apply_symbol_state(modifier_symbols[i], false);
     }
 
     sys_slist_append(&widgets, &widget->node);
