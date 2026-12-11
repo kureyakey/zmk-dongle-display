@@ -98,7 +98,6 @@ static void apply_symbol_state(struct modifier_symbol *sym, bool active) {
     lv_obj_set_y(sym->symbol, sym_y);
     lv_obj_set_y(sym->selection_line, line_y);
 
-    /* アクティブ時は下線を表示し、非アクティブ時は隠して変化を明確にする */
     if (active) {
         lv_obj_clear_flag(sym->selection_line, LV_OBJ_FLAG_HIDDEN);
     } else {
@@ -127,9 +126,8 @@ void modifiers_update_cb(struct modifiers_state state) {
 
 static struct modifiers_state modifiers_get_state(const zmk_event_t *eh) {
     ARG_UNUSED(eh);
-    uint8_t mods = zmk_hid_get_explicit_mods() | zmk_hid_get_implicit_mods();
     return (struct modifiers_state) {
-        .modifiers = mods
+        .modifiers = zmk_hid_get_explicit_mods()
     };
 }
 
