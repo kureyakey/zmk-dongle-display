@@ -34,13 +34,15 @@ LV_IMG_DECLARE(sym_3);
 LV_IMG_DECLARE(sym_4);
 LV_IMG_DECLARE(sym_5);
 
-const lv_img_dsc_t *sym_num[] = {
+static const lv_img_dsc_t *sym_num[] = {
     &sym_1,
     &sym_2,
     &sym_3,
     &sym_4,
     &sym_5,
 };
+
+#define NUM_BT_PROFILES ((int)(sizeof(sym_num) / sizeof(sym_num[0])))
 
 enum output_symbol {
     output_symbol_usb,
@@ -57,7 +59,7 @@ enum selection_line_state {
     selection_line_state_bt
 } current_selection_line_state;
 
-lv_point_precise_t selection_line_points[] = { {0, 0}, {0, 0} };
+static lv_point_precise_t selection_line_points[] = { {0, 0}, {0, 0} };
 
 struct output_status_state {
     struct zmk_endpoint_instance selected_endpoint;
@@ -69,6 +71,7 @@ struct output_status_state {
 };
 
 static struct output_status_state get_state(const zmk_event_t *_eh) {
+    ARG_UNUSED(_eh);
     struct output_status_state st;
 
     st.selected_endpoint = zmk_endpoint_get_selected();
@@ -149,6 +152,7 @@ static void set_status_symbol(lv_obj_t *widget, struct output_status_state state
         }
         break;
     case ZMK_TRANSPORT_NONE:
+    default:
         if (current_selection_line_state != selection_line_state_none) {
             if (current_selection_line_state == selection_line_state_usb) {
                 change_size_object(selection_line, 11, 0);
@@ -157,6 +161,7 @@ static void set_status_symbol(lv_obj_t *widget, struct output_status_state state
             }
             current_selection_line_state = selection_line_state_none;
         }
+        break;
     }
 
     if (state.usb_is_hid_ready && connected) {
@@ -165,12 +170,12 @@ static void set_status_symbol(lv_obj_t *widget, struct output_status_state state
         lv_img_set_src(usb_hid_status, &sym_nok);
     }
 
-    if (state.active_profile_index < (sizeof(sym_num) / sizeof(lv_img_dsc_t *))) {
+    if (state.active_profile_index >= 0 && state.active_profile_index < NUM_BT_PROFILES) {
         lv_img_set_src(bt_number, sym_num[state.active_profile_index]);
     } else {
         lv_img_set_src(bt_number, &sym_nok);
     }
-    
+
     if (state.active_profile_bonded) {
         if (state.active_profile_connected) {
             lv_img_set_src(bt_status, &sym_ok);
@@ -184,7 +189,9 @@ static void set_status_symbol(lv_obj_t *widget, struct output_status_state state
 
 static void output_status_update_cb(struct output_status_state state) {
     struct zmk_widget_output_status *widget;
-    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_status_symbol(widget->obj, state); }
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) {
+        set_status_symbol(widget->obj, state);
+    }
 }
 
 ZMK_DISPLAY_WIDGET_LISTENER(widget_output_status, struct output_status_state,
@@ -199,6 +206,8 @@ int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_ob
     widget->obj = lv_obj_create(parent);
 
     lv_obj_set_size(widget->obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_style_pad_all(widget->obj, 0, 0);
+    lv_obj_set_style_border_width(widget->obj, 0, 0);
 
     lv_obj_t *usb = lv_img_create(widget->obj);
     lv_obj_align(usb, LV_ALIGN_TOP_LEFT, 1, 4);
@@ -206,6 +215,7 @@ int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_ob
 
     lv_obj_t *usb_hid_status = lv_img_create(widget->obj);
     lv_obj_align_to(usb_hid_status, usb, LV_ALIGN_BOTTOM_LEFT, 2, -7);
+    lv_img_set_src(usb_hid_status, &sym_nok);
 
     lv_obj_t *bt = lv_img_create(widget->obj);
     lv_obj_align_to(bt, usb, LV_ALIGN_OUT_RIGHT_TOP, 6, 0);
@@ -213,10 +223,12 @@ int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_ob
 
     lv_obj_t *bt_number = lv_img_create(widget->obj);
     lv_obj_align_to(bt_number, bt, LV_ALIGN_OUT_RIGHT_TOP, 2, 7);
+    lv_img_set_src(bt_number, sym_num[0]);
 
     lv_obj_t *bt_status = lv_img_create(widget->obj);
     lv_obj_align_to(bt_status, bt, LV_ALIGN_OUT_RIGHT_TOP, 2, 1);
-    
+    lv_img_set_src(bt_status, &sym_open);
+
     static lv_style_t style_line;
     lv_style_init(&style_line);
     lv_style_set_line_width(&style_line, 2);
@@ -226,7 +238,7 @@ int zmk_widget_output_status_init(struct zmk_widget_output_status *widget, lv_ob
     lv_line_set_points(selection_line, selection_line_points, 2);
     lv_obj_add_style(selection_line, &style_line, 0);
     lv_obj_align_to(selection_line, usb, LV_ALIGN_OUT_TOP_LEFT, 3, -2);
- 
+
     sys_slist_append(&widgets, &widget->node);
 
     widget_output_status_init();
