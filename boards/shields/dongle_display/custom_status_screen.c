@@ -57,7 +57,7 @@ lv_obj_t *zmk_display_status_screen() {
     lv_style_set_text_line_space(&global_style, 0);
     lv_obj_add_style(screen, &global_style, LV_PART_MAIN);
 
-    /* 左上：出力先（USB / BLE） */
+    /* 左上：出力先（USB / BLE 1〜5） */
     zmk_widget_output_status_init(&output_status_widget, screen);
     lv_obj_align(zmk_widget_output_status_obj(&output_status_widget), LV_ALIGN_TOP_LEFT, 0, 0);
 
@@ -67,9 +67,9 @@ lv_obj_t *zmk_display_status_screen() {
 #endif
 
 #if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_MODIFIERS)
-    /* 左下：モディファイア（CTRL / OPT / CMD / SHIFT） */
+    /* 下段中央寄り：モディファイア（CTRL / OPT / CMD / SHIFT） */
     zmk_widget_modifiers_init(&modifiers_widget, screen);
-    lv_obj_align(zmk_widget_modifiers_obj(&modifiers_widget), LV_ALIGN_BOTTOM_LEFT, 0, 0);
+    lv_obj_align(zmk_widget_modifiers_obj(&modifiers_widget), LV_ALIGN_BOTTOM_MID, -10, 0);
 
 #if IS_ENABLED(CONFIG_ZMK_HID_INDICATORS)
     zmk_widget_hid_indicators_init(&hid_indicators_widget, screen);
