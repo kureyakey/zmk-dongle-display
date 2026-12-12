@@ -66,17 +66,10 @@ lv_obj_t *zmk_display_status_screen() {
     lv_obj_align(zmk_widget_wpm_status_obj(&wpm_status_widget), LV_ALIGN_TOP_MID, 0, 0);
 #endif
 
-#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_MODIFIERS)
-    /* 下段中央寄り：モディファイア（CTRL / OPT / CMD / SHIFT） */
-    zmk_widget_modifiers_init(&modifiers_widget, screen);
-    lv_obj_align(zmk_widget_modifiers_obj(&modifiers_widget), LV_ALIGN_BOTTOM_MID, -10, 0);
-
-#if IS_ENABLED(CONFIG_ZMK_HID_INDICATORS)
-    zmk_widget_hid_indicators_init(&hid_indicators_widget, screen);
-    lv_obj_align_to(zmk_widget_hid_indicators_obj(&hid_indicators_widget),
-                    zmk_widget_modifiers_obj(&modifiers_widget),
-                    LV_ALIGN_OUT_RIGHT_MID, 2, 0);
-#endif
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_LAYER)
+    /* 左下隅：アクティブレイヤー名 */
+    zmk_widget_layer_status_init(&layer_status_widget, screen);
+    lv_obj_align(zmk_widget_layer_status_obj(&layer_status_widget), LV_ALIGN_BOTTOM_LEFT, 0, 0);
 #endif
 
 #if IS_ENABLED(CONFIG_ZMK_BATTERY)
@@ -85,17 +78,24 @@ lv_obj_t *zmk_display_status_screen() {
     lv_obj_align(zmk_widget_dongle_battery_status_obj(&dongle_battery_status_widget), LV_ALIGN_TOP_RIGHT, 0, 0);
 #endif
 
-#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_LAYER)
-    /* 右下：アクティブレイヤー名 */
-    zmk_widget_layer_status_init(&layer_status_widget, screen);
+#if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_MODIFIERS)
+    /* 右下：モディファイア（CTRL / OPT / CMD / SHIFT） */
+    zmk_widget_modifiers_init(&modifiers_widget, screen);
 #if IS_ENABLED(CONFIG_ZMK_DONGLE_DISPLAY_BONGO_CAT)
     zmk_widget_bongo_cat_init(&bongo_cat_widget, screen);
     lv_obj_align(zmk_widget_bongo_cat_obj(&bongo_cat_widget), LV_ALIGN_BOTTOM_RIGHT, 0, 0);
-    lv_obj_align_to(zmk_widget_layer_status_obj(&layer_status_widget),
+    lv_obj_align_to(zmk_widget_modifiers_obj(&modifiers_widget),
                     zmk_widget_bongo_cat_obj(&bongo_cat_widget),
                     LV_ALIGN_OUT_LEFT_MID, -2, 0);
 #else
-    lv_obj_align(zmk_widget_layer_status_obj(&layer_status_widget), LV_ALIGN_BOTTOM_RIGHT, 0, 0);
+    lv_obj_align(zmk_widget_modifiers_obj(&modifiers_widget), LV_ALIGN_BOTTOM_RIGHT, 0, 0);
+#endif
+
+#if IS_ENABLED(CONFIG_ZMK_HID_INDICATORS)
+    zmk_widget_hid_indicators_init(&hid_indicators_widget, screen);
+    lv_obj_align_to(zmk_widget_hid_indicators_obj(&hid_indicators_widget),
+                    zmk_widget_modifiers_obj(&modifiers_widget),
+                    LV_ALIGN_OUT_LEFT_MID, -2, 0);
 #endif
 #endif
 
